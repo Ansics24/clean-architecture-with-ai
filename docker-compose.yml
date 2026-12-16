@@ -10,13 +10,11 @@ services:
       POSTGRES_PASSWORD: orderapp
     ports:
       - "5432:5432"
-    volumes:
-      - orderapp-postgres-data:/var/lib/postgresql/data
+    # Kept in memory only: the database is empty after every container stop.
+    tmpfs:
+      - /var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U orderapp -d orderapp"]
       interval: 5s
       timeout: 3s
       retries: 10
-
-volumes:
-  orderapp-postgres-data:
