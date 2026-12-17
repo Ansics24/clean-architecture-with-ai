@@ -54,3 +54,19 @@ export async function markItemDone(orderId: number, dishId: number): Promise<Kit
   }
   return res.json()
 }
+
+export interface Payment {
+  orderId: number
+  amountCents: number
+  reference: string
+  paidAt: string
+}
+
+export async function payBill(orderId: number): Promise<Payment> {
+  const res = await fetch(`/api/orders/${orderId}/payment`, { method: 'POST' })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.message ?? 'Could not pay the bill')
+  }
+  return res.json()
+}

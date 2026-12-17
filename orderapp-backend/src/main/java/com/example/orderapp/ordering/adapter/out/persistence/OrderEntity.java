@@ -22,6 +22,8 @@ class OrderEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	Long id;
 	Instant placedAt;
+	Instant paidAt;
+	String paymentReference;
 
 	@OrderBy("id")
 	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)

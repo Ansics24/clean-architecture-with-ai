@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import Kitchen from './Kitchen.vue'
-import { fetchDishes, formatPrice, sendOrder, type Dish, type PlacedOrder } from './api'
+import { fetchDishes, formatPrice, payBill, sendOrder, type Dish, type Payment, type PlacedOrder } from './api'
 
 const view = ref<'guest' | 'kitchen'>('guest')
 const dishes = ref<Dish[]>([])
@@ -9,6 +9,8 @@ const cart = ref<Map<number, number>>(new Map())
 const error = ref('')
 const sending = ref(false)
 const confirmation = ref<PlacedOrder | null>(null)
+const payment = ref<Payment | null>(null)
+const paying = ref(false)
 
 const categories = computed(() => {
   const groups = new Map<string, Dish[]>()
@@ -38,11 +40,25 @@ async function send() {
     confirmation.value = await sendOrder(
       cartLines.value.map((l) => ({ dishId: l.dish.id, quantity: l.quantity })),
     )
+    payment.value = null
     cart.value = new Map()
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Could not send the order'
   } finally {
     sending.value = false
+  }
+}
+
+async function pay() {
+  if (!confirmation.value) return
+  error.value = ''
+  paying.value = true
+  try {
+    payment.value = await payBill(confirmation.value.id)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Could not pay the bill'
+  } finally {
+    paying.value = false
   }
 }
 
@@ -69,6 +85,10 @@ onMounted(async () => {
     <section v-if="confirmation" class="confirmation">
       <h2>Thank you! Order #{{ confirmation.id }} was sent.</h2>
       <p>Total: {{ formatPrice(confirmation.totalCents) }}</p>
+      <p v-if="payment">Paid — thank you! Payment reference: {{ payment.reference }}</p>
+      <button v-else :disabled="paying" @click="pay">
+        {{ paying ? 'Paying…' : `Pay ${formatPrice(confirmation.totalCents)}` }}
+      </button>
       <button @click="confirmation = null">Order more</button>
     </section>
 

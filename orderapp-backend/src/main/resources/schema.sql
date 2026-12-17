@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS order_item (
 
 -- Kitchen: items are marked as done when prepared (for databases created before this column existed)
 ALTER TABLE order_item ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Payment: an order is paid once the payment provider has accepted the charge
+ALTER TABLE customer_order ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE customer_order ADD COLUMN IF NOT EXISTS payment_reference VARCHAR(100);

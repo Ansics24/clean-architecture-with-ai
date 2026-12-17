@@ -3,6 +3,7 @@ package com.example.orderapp.ordering.adapter.out.persistence;
 import com.example.orderapp.ordering.application.OrderRepository;
 import com.example.orderapp.ordering.domain.Order;
 import com.example.orderapp.ordering.domain.OrderItem;
+import com.example.orderapp.ordering.domain.Payment;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,8 @@ class JpaOrderRepository implements OrderRepository {
 	public Order save(Order order) {
 		OrderEntity entity = order.id() == null ? new OrderEntity() : jpa.getReferenceById(order.id());
 		entity.placedAt = order.placedAt();
+		entity.paidAt = order.payment() == null ? null : order.payment().paidAt();
+		entity.paymentReference = order.payment() == null ? null : order.payment().reference();
 		if (order.id() == null) {
 			for (OrderItem item : order.items()) {
 				OrderItemEntity ie = new OrderItemEntity();
@@ -58,6 +61,7 @@ class JpaOrderRepository implements OrderRepository {
 	private static Order toDomain(OrderEntity e) {
 		List<OrderItem> items = e.items.stream()
 				.map(i -> new OrderItem(i.dishId, i.dishName, i.unitPriceCents, i.quantity, i.done)).toList();
-		return new Order(e.id, items, e.placedAt);
+		Payment payment = e.paymentReference == null ? null : new Payment(e.paymentReference, e.paidAt);
+		return new Order(e.id, items, e.placedAt, payment);
 	}
 }
