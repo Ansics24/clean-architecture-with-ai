@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -22,6 +23,7 @@ class OrderEntity {
 	Long id;
 	Instant placedAt;
 
+	@OrderBy("id")
 	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
 	@JoinColumn(name = "order_id", nullable = false)
 	List<OrderItemEntity> items = new ArrayList<>();

@@ -17,6 +17,7 @@ class OrderItemEntity {
 	String dishName;
 	int unitPriceCents;
 	int quantity;
+	boolean done;
 
 	protected OrderItemEntity() {
 	}

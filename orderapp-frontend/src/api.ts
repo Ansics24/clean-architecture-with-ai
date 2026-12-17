@@ -32,3 +32,25 @@ export async function sendOrder(items: { dishId: number; quantity: number }[]): 
 }
 
 export const formatPrice = (cents: number) => `€${(cents / 100).toFixed(2)}`
+
+export interface KitchenOrder {
+  id: number
+  items: { dishId: number; dishName: string; quantity: number; done: boolean }[]
+  placedAt: string
+  open: boolean
+}
+
+export async function fetchOpenOrders(): Promise<KitchenOrder[]> {
+  const res = await fetch('/api/kitchen/orders')
+  if (!res.ok) throw new Error('Could not load the open orders')
+  return res.json()
+}
+
+export async function markItemDone(orderId: number, dishId: number): Promise<KitchenOrder> {
+  const res = await fetch(`/api/kitchen/orders/${orderId}/items/${dishId}/done`, { method: 'POST' })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.message ?? 'Could not mark the item as done')
+  }
+  return res.json()
+}

@@ -18,3 +18,6 @@ CREATE TABLE IF NOT EXISTS order_item (
     unit_price_cents INTEGER      NOT NULL,
     quantity         INTEGER      NOT NULL CHECK (quantity >= 1)
 );
+
+-- Kitchen: items are marked as done when prepared (for databases created before this column existed)
+ALTER TABLE order_item ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE;

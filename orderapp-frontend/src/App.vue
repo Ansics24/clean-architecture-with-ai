@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import Kitchen from './Kitchen.vue'
 import { fetchDishes, formatPrice, sendOrder, type Dish, type PlacedOrder } from './api'
 
+const view = ref<'guest' | 'kitchen'>('guest')
 const dishes = ref<Dish[]>([])
 const cart = ref<Map<number, number>>(new Map())
 const error = ref('')
@@ -56,6 +58,12 @@ onMounted(async () => {
 <template>
   <main>
     <h1>orderapp</h1>
+    <nav class="views">
+      <button :disabled="view === 'guest'" @click="view = 'guest'">Order</button>
+      <button :disabled="view === 'kitchen'" @click="view = 'kitchen'">Kitchen</button>
+    </nav>
+    <Kitchen v-if="view === 'kitchen'" />
+    <template v-else>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <section v-if="confirmation" class="confirmation">
@@ -99,11 +107,13 @@ onMounted(async () => {
         </button>
       </aside>
     </div>
+    </template>
   </main>
 </template>
 
 <style scoped>
 main { max-width: 56rem; margin: 0 auto; padding: 1rem; text-align: left; }
+.views { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
 .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
 @media (max-width: 40rem) { .layout { grid-template-columns: 1fr; } }
 ul { list-style: none; padding: 0; margin: 0; }

@@ -30,7 +30,19 @@ class PlaceOrderUseCaseTest {
 		}
 	};
 
-	private final OrderRepository orders = o -> new Order(42L, o.items(), o.placedAt());
+	private final OrderRepository orders = new OrderRepository() {
+		public Order save(Order o) {
+			return new Order(42L, o.items(), o.placedAt());
+		}
+
+		public java.util.Optional<Order> findById(long id) {
+			return java.util.Optional.empty();
+		}
+
+		public List<Order> findOpen() {
+			return List.of();
+		}
+	};
 
 	private final PlaceOrderUseCase useCase = new PlaceOrderUseCase(dishes, orders, Clock.fixed(NOW, ZoneOffset.UTC));
 
