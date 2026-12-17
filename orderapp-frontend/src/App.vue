@@ -1,5 +1,152 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+
+interface Dish {
+  id: number
+  name: string
+  priceCents: number
+}
+
+interface PlacedOrder {
+  id: number
+  totalCents: number
+}
+
+const dishes = ref<Dish[]>([])
+const loadError = ref('')
+
+// Cart: dish id -> quantity. It lives in the browser until the order is sent.
+const cart = ref<Record<number, number>>({})
+const sending = ref(false)
+const sendError = ref('')
+const lastOrder = ref<PlacedOrder | null>(null)
+
+const cartLines = computed(() =>
+  dishes.value
+    .filter((dish) => (cart.value[dish.id] ?? 0) > 0)
+    .map((dish) => ({ dish, quantity: cart.value[dish.id] ?? 0 })),
+)
+
+const cartTotalCents = computed(() =>
+  cartLines.value.reduce((sum, line) => sum + line.dish.priceCents * line.quantity, 0),
+)
+
+function formatPrice(cents: number): string {
+  return `${(cents / 100).toFixed(2)} €`
+}
+
+function addToCart(dishId: number) {
+  cart.value = { ...cart.value, [dishId]: (cart.value[dishId] ?? 0) + 1 }
+}
+
+function removeFromCart(dishId: number) {
+  const quantity = (cart.value[dishId] ?? 0) - 1
+  const next = { ...cart.value }
+  if (quantity > 0) {
+    next[dishId] = quantity
+  } else {
+    delete next[dishId]
+  }
+  cart.value = next
+}
+
+async function loadDishes() {
+  try {
+    const response = await fetch('/api/dishes')
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    dishes.value = await response.json()
+  } catch {
+    loadError.value = 'The menu could not be loaded.'
+  }
+}
+
+async function sendOrder() {
+  sending.value = true
+  sendError.value = ''
+  lastOrder.value = null
+  try {
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: cartLines.value.map((line) => ({ dishId: line.dish.id, quantity: line.quantity })),
+      }),
+    })
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      throw new Error(body?.message ?? `HTTP ${response.status}`)
+    }
+    const order = await response.json()
+    lastOrder.value = { id: order.id, totalCents: order.totalCents }
+    cart.value = {}
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    sendError.value = `The order could not be sent: ${reason}`
+  } finally {
+    sending.value = false
+  }
+}
+
+onMounted(loadDishes)
+</script>
+
 <template>
   <main>
     <h1>orderapp</h1>
+
+    <section>
+      <h2>Menu</h2>
+      <p v-if="loadError" role="alert">{{ loadError }}</p>
+      <ul class="menu">
+        <li v-for="dish in dishes" :key="dish.id">
+          <span>{{ dish.name }}</span>
+          <span>{{ formatPrice(dish.priceCents) }}</span>
+          <button type="button" @click="addToCart(dish.id)">Add</button>
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Cart</h2>
+      <p v-if="cartLines.length === 0">Your cart is empty.</p>
+      <ul v-else class="cart">
+        <li v-for="line in cartLines" :key="line.dish.id">
+          <span>{{ line.quantity }} × {{ line.dish.name }}</span>
+          <span>{{ formatPrice(line.dish.priceCents * line.quantity) }}</span>
+          <button type="button" aria-label="Remove one" @click="removeFromCart(line.dish.id)">−</button>
+          <button type="button" aria-label="Add one" @click="addToCart(line.dish.id)">+</button>
+        </li>
+      </ul>
+      <p v-if="cartLines.length > 0"><strong>Total: {{ formatPrice(cartTotalCents) }}</strong></p>
+      <button
+        type="button"
+        :disabled="cartLines.length === 0 || sending"
+        @click="sendOrder"
+      >
+        {{ sending ? 'Sending…' : 'Send order' }}
+      </button>
+      <p v-if="sendError" role="alert">{{ sendError }}</p>
+      <p v-if="lastOrder" role="status">
+        Order #{{ lastOrder.id }} has been sent ({{ formatPrice(lastOrder.totalCents) }}).
+      </p>
+    </section>
   </main>
 </template>
+
+<style scoped>
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+li span:first-child {
+  flex: 1;
+}
+</style>
