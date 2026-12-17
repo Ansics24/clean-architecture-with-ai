@@ -27,6 +27,6 @@ class DishPersistenceAdapter implements DishRepository {
 	}
 
 	private static Dish toDomain(DishEntity entity) {
-		return new Dish(entity.getId(), entity.getName(), entity.getPriceCents());
+		return new Dish(entity.getId(), entity.getName(), entity.getPriceCents(), entity.isDrink());
 	}
 }

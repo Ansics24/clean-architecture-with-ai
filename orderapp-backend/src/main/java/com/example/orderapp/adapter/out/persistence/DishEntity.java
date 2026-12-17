@@ -21,6 +21,9 @@ class DishEntity {
 	@Column(nullable = false)
 	private int priceCents;
 
+	@Column(nullable = false)
+	private boolean drink;
+
 	protected DishEntity() {
 	}
 
@@ -34,5 +37,9 @@ class DishEntity {
 
 	int getPriceCents() {
 		return priceCents;
+	}
+
+	boolean isDrink() {
+		return drink;
 	}
 }

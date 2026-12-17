@@ -7,3 +7,5 @@ INSERT INTO dish (id, name, price_cents) VALUES
     (6, 'Sparkling Water', 290),
     (7, 'Draft Beer', 420)
 ON CONFLICT (id) DO NOTHING;
+
+UPDATE dish SET drink = TRUE WHERE id IN (5, 6, 7);
