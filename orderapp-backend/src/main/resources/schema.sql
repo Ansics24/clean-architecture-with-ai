@@ -1,8 +1,12 @@
 CREATE TABLE IF NOT EXISTS dish (
     id          BIGSERIAL PRIMARY KEY,
     name        VARCHAR(100) NOT NULL,
-    price_cents INTEGER      NOT NULL CHECK (price_cents >= 0)
+    price_cents INTEGER      NOT NULL CHECK (price_cents >= 0),
+    drink       BOOLEAN      NOT NULL DEFAULT false
 );
+
+-- Added after the first version of the table; keeps existing databases working.
+ALTER TABLE dish ADD COLUMN IF NOT EXISTS drink BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS orders (
     id                BIGSERIAL PRIMARY KEY,

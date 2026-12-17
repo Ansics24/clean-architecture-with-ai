@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.example.orderapp.menu.Dish;
 import com.example.orderapp.menu.DishRepository;
+import com.example.orderapp.menu.HappyHourPricing;
 import com.example.orderapp.payment.PaymentProvider;
 
 import org.springframework.stereotype.Service;
@@ -18,14 +19,16 @@ public class OrderService {
 	private final DishRepository dishes;
 	private final Clock clock;
 	private final PaymentProvider paymentProvider;
+	private final HappyHourPricing pricing;
 
 	public OrderService(OrderRepository orders, OrderItemRepository items, DishRepository dishes, Clock clock,
-			PaymentProvider paymentProvider) {
+			PaymentProvider paymentProvider, HappyHourPricing pricing) {
 		this.orders = orders;
 		this.items = items;
 		this.dishes = dishes;
 		this.clock = clock;
 		this.paymentProvider = paymentProvider;
+		this.pricing = pricing;
 	}
 
 	/**
@@ -84,7 +87,8 @@ public class OrderService {
 			}
 			Dish dish = dishes.findById(line.dishId())
 					.orElseThrow(() -> new IllegalArgumentException("Unknown dish: " + line.dishId()));
-			order.addItem(new OrderItem(order, dish, line.quantity()));
+			// The price is fixed here, so the order keeps it even if happy hour ends later.
+			order.addItem(new OrderItem(order, dish, pricing.unitPriceCents(dish), line.quantity()));
 		}
 		return orders.save(order);
 	}

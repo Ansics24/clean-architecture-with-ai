@@ -11,15 +11,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class DishController {
 
 	private final DishRepository dishes;
+	private final HappyHourPricing pricing;
 
-	public DishController(DishRepository dishes) {
+	public DishController(DishRepository dishes, HappyHourPricing pricing) {
 		this.dishes = dishes;
+		this.pricing = pricing;
 	}
 
+	/** Lists the menu with the prices that apply right now (including happy hour). */
 	@GetMapping
 	public List<DishResponse> listDishes() {
 		return dishes.findAllByOrderByNameAsc().stream()
-				.map(d -> new DishResponse(d.getId(), d.getName(), d.getPriceCents()))
+				.map(d -> new DishResponse(d.getId(), d.getName(), pricing.unitPriceCents(d)))
 				.toList();
 	}
 
