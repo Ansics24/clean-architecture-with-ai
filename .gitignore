@@ -23,3 +23,8 @@
 hs_err_pid*
 replay_pid*
 start-claude.sh
+.idea/clean-architecture-with-ai.iml
+.idea/google-java-format.xml
+.idea/misc.xml
+.idea/modules.xml
+.idea/vcs.xml
