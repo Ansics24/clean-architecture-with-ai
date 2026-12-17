@@ -21,6 +21,10 @@ public class Dish {
 	@Column(name = "price_cents", nullable = false)
 	private int priceCents;
 
+	// Drinks get the happy hour discount, see HappyHourPricing.
+	@Column(nullable = false)
+	private boolean drink;
+
 	protected Dish() {
 	}
 
@@ -34,5 +38,9 @@ public class Dish {
 
 	public int getPriceCents() {
 		return priceCents;
+	}
+
+	public boolean isDrink() {
+		return drink;
 	}
 }

@@ -44,11 +44,11 @@ public class OrderItem {
 	protected OrderItem() {
 	}
 
-	public OrderItem(Order order, Dish dish, int quantity) {
+	public OrderItem(Order order, Dish dish, int unitPriceCents, int quantity) {
 		this.order = order;
 		this.dish = dish;
 		this.dishName = dish.getName();
-		this.unitPriceCents = dish.getPriceCents();
+		this.unitPriceCents = unitPriceCents;
 		this.quantity = quantity;
 	}
 
