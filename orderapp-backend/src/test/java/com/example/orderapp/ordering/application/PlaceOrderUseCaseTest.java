@@ -1,0 +1,63 @@
+package com.example.orderapp.ordering.application;
+
+import com.example.orderapp.ordering.domain.Dish;
+import com.example.orderapp.ordering.domain.InvalidOrderException;
+import com.example.orderapp.ordering.domain.Order;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class PlaceOrderUseCaseTest {
+
+	private static final Instant NOW = Instant.parse("2026-01-01T12:00:00Z");
+
+	private final List<Dish> menu = List.of(new Dish(1, "Soup", "Starters", 650), new Dish(2, "Beer", "Drinks", 450));
+
+	private final DishRepository dishes = new DishRepository() {
+		public List<Dish> findAll() {
+			return menu;
+		}
+
+		public List<Dish> findAllById(Collection<Long> ids) {
+			return menu.stream().filter(d -> ids.contains(d.id())).toList();
+		}
+	};
+
+	private final OrderRepository orders = o -> new Order(42L, o.items(), o.placedAt());
+
+	private final PlaceOrderUseCase useCase = new PlaceOrderUseCase(dishes, orders, Clock.fixed(NOW, ZoneOffset.UTC));
+
+	@Test
+	void placesOrderWithServerSidePricesAndMergesDuplicates() {
+		Order order = useCase.placeOrder(List.of(new PlaceOrderUseCase.Line(1, 1), new PlaceOrderUseCase.Line(2, 2),
+				new PlaceOrderUseCase.Line(1, 1)));
+
+		assertEquals(42L, order.id());
+		assertEquals(NOW, order.placedAt());
+		assertEquals(2, order.items().size());
+		assertEquals(2, order.items().get(0).quantity());
+		assertEquals(650 * 2 + 450 * 2, order.totalCents());
+	}
+
+	@Test
+	void rejectsEmptyOrder() {
+		assertThrows(InvalidOrderException.class, () -> useCase.placeOrder(List.of()));
+	}
+
+	@Test
+	void rejectsUnknownDish() {
+		assertThrows(InvalidOrderException.class, () -> useCase.placeOrder(List.of(new PlaceOrderUseCase.Line(99, 1))));
+	}
+
+	@Test
+	void rejectsNonPositiveQuantity() {
+		assertThrows(InvalidOrderException.class, () -> useCase.placeOrder(List.of(new PlaceOrderUseCase.Line(1, 0))));
+	}
+}

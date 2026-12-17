@@ -1,6 +1,6 @@
 # orderapp (starter)
 
-Empty starter project of the ordering app for the course. It contains no features yet.
+Ordering app for the course. Guests can browse the menu, add dishes to a cart and send the order.
 
 | Part | Folder | Technology |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Git, Docker (with Docker Compose), a Java Development Kit version 21 or newer, a
    npm run dev
    ```
 
-4. Open `http://localhost:5173` in the browser. The start page is empty except for the heading "orderapp".
+4. Open `http://localhost:5173` in the browser. The start page shows the menu and the cart.
 
 When the database is reachable, the backend reports the status `UP` at `http://localhost:8080/actuator/health`.
 
