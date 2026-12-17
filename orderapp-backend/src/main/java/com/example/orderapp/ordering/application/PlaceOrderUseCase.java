@@ -1,6 +1,7 @@
 package com.example.orderapp.ordering.application;
 
 import com.example.orderapp.ordering.domain.Dish;
+import com.example.orderapp.ordering.domain.HappyHour;
 import com.example.orderapp.ordering.domain.InvalidOrderException;
 import com.example.orderapp.ordering.domain.Order;
 import com.example.orderapp.ordering.domain.OrderItem;
@@ -20,11 +21,13 @@ public class PlaceOrderUseCase {
 	private final DishRepository dishes;
 	private final OrderRepository orders;
 	private final Clock clock;
+	private final HappyHour happyHour;
 
-	public PlaceOrderUseCase(DishRepository dishes, OrderRepository orders, Clock clock) {
+	public PlaceOrderUseCase(DishRepository dishes, OrderRepository orders, Clock clock, HappyHour happyHour) {
 		this.dishes = dishes;
 		this.orders = orders;
 		this.clock = clock;
+		this.happyHour = happyHour;
 	}
 
 	public Order placeOrder(List<Line> lines) {
@@ -41,13 +44,15 @@ public class PlaceOrderUseCase {
 		}
 		Map<Long, Dish> found = dishes.findAllById(quantities.keySet()).stream()
 				.collect(Collectors.toMap(Dish::id, d -> d));
+		Instant now = Instant.now(clock);
 		List<OrderItem> items = quantities.entrySet().stream().map(e -> {
-			Dish dish = found.get(e.getKey());
-			if (dish == null) {
+			Dish listed = found.get(e.getKey());
+			if (listed == null) {
 				throw new InvalidOrderException("Unknown dish: " + e.getKey());
 			}
+			Dish dish = happyHour.apply(listed, now);
 			return new OrderItem(dish.id(), dish.name(), dish.priceCents(), e.getValue());
 		}).toList();
-		return orders.save(new Order(null, items, Instant.now(clock)));
+		return orders.save(new Order(null, items, now));
 	}
 }
