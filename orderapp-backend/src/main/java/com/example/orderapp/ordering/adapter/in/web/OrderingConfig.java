@@ -8,10 +8,14 @@ import com.example.orderapp.ordering.application.OrderRepository;
 import com.example.orderapp.ordering.application.PayBillUseCase;
 import com.example.orderapp.ordering.application.PaymentProvider;
 import com.example.orderapp.ordering.application.PlaceOrderUseCase;
+import com.example.orderapp.ordering.domain.HappyHour;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 @Configuration
 class OrderingConfig {
@@ -22,13 +26,22 @@ class OrderingConfig {
 	}
 
 	@Bean
-	ListMenuUseCase listMenuUseCase(DishRepository dishes) {
-		return new ListMenuUseCase(dishes);
+	HappyHour happyHour(@Value("${orderapp.happy-hour.start:17:00}") LocalTime start,
+			@Value("${orderapp.happy-hour.end:19:00}") LocalTime end,
+			@Value("${orderapp.happy-hour.zone:Europe/Berlin}") ZoneId zone,
+			@Value("${orderapp.happy-hour.discount-percent:20}") int discountPercent) {
+		return new HappyHour(start, end, zone, discountPercent);
 	}
 
 	@Bean
-	PlaceOrderUseCase placeOrderUseCase(DishRepository dishes, OrderRepository orders, Clock clock) {
-		return new PlaceOrderUseCase(dishes, orders, clock);
+	ListMenuUseCase listMenuUseCase(DishRepository dishes, Clock clock, HappyHour happyHour) {
+		return new ListMenuUseCase(dishes, clock, happyHour);
+	}
+
+	@Bean
+	PlaceOrderUseCase placeOrderUseCase(DishRepository dishes, OrderRepository orders, Clock clock,
+			HappyHour happyHour) {
+		return new PlaceOrderUseCase(dishes, orders, clock, happyHour);
 	}
 
 	@Bean

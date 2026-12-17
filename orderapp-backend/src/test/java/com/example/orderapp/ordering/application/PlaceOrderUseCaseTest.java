@@ -1,12 +1,14 @@
 package com.example.orderapp.ordering.application;
 
 import com.example.orderapp.ordering.domain.Dish;
+import com.example.orderapp.ordering.domain.HappyHour;
 import com.example.orderapp.ordering.domain.InvalidOrderException;
 import com.example.orderapp.ordering.domain.Order;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
@@ -44,7 +46,31 @@ class PlaceOrderUseCaseTest {
 		}
 	};
 
-	private final PlaceOrderUseCase useCase = new PlaceOrderUseCase(dishes, orders, Clock.fixed(NOW, ZoneOffset.UTC));
+	private static final HappyHour HAPPY_HOUR = new HappyHour(LocalTime.of(17, 0), LocalTime.of(19, 0), ZoneOffset.UTC,
+			20);
+
+	private final PlaceOrderUseCase useCase = new PlaceOrderUseCase(dishes, orders, Clock.fixed(NOW, ZoneOffset.UTC),
+			HAPPY_HOUR);
+
+	private PlaceOrderUseCase useCaseAt(String instant) {
+		return new PlaceOrderUseCase(dishes, orders, Clock.fixed(Instant.parse(instant), ZoneOffset.UTC), HAPPY_HOUR);
+	}
+
+	@Test
+	void drinksAreTwentyPercentCheaperDuringHappyHour() {
+		Order order = useCaseAt("2026-01-01T17:30:00Z")
+				.placeOrder(List.of(new PlaceOrderUseCase.Line(1, 1), new PlaceOrderUseCase.Line(2, 1)));
+
+		assertEquals(650, order.items().get(0).unitPriceCents());
+		assertEquals(360, order.items().get(1).unitPriceCents());
+	}
+
+	@Test
+	void happyHourEndsAtEndTime() {
+		Order order = useCaseAt("2026-01-01T19:00:00Z").placeOrder(List.of(new PlaceOrderUseCase.Line(2, 1)));
+
+		assertEquals(450, order.items().get(0).unitPriceCents());
+	}
 
 	@Test
 	void placesOrderWithServerSidePricesAndMergesDuplicates() {
