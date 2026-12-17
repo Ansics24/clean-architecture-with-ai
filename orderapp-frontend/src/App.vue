@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import KitchenView from './KitchenView.vue'
 
 interface Dish {
   id: number
@@ -11,6 +12,9 @@ interface PlacedOrder {
   id: number
   totalCents: number
 }
+
+// Which screen is shown: the guest ordering screen or the kitchen screen.
+const view = ref<'guest' | 'kitchen'>('guest')
 
 const dishes = ref<Dish[]>([])
 const loadError = ref('')
@@ -94,6 +98,14 @@ onMounted(loadDishes)
   <main>
     <h1>orderapp</h1>
 
+    <nav>
+      <button type="button" :aria-pressed="view === 'guest'" @click="view = 'guest'">Guests</button>
+      <button type="button" :aria-pressed="view === 'kitchen'" @click="view = 'kitchen'">Kitchen</button>
+    </nav>
+
+    <KitchenView v-if="view === 'kitchen'" />
+
+    <template v-else>
     <section>
       <h2>Menu</h2>
       <p v-if="loadError" role="alert">{{ loadError }}</p>
@@ -130,6 +142,7 @@ onMounted(loadDishes)
         Order #{{ lastOrder.id }} has been sent ({{ formatPrice(lastOrder.totalCents) }}).
       </p>
     </section>
+    </template>
   </main>
 </template>
 

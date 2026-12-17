@@ -37,6 +37,10 @@ public class OrderItem {
 	@Column(nullable = false)
 	private int quantity;
 
+	// Set by the kitchen once the dish is ready.
+	@Column(nullable = false)
+	private boolean done;
+
 	protected OrderItem() {
 	}
 
@@ -50,6 +54,10 @@ public class OrderItem {
 
 	public int lineTotalCents() {
 		return unitPriceCents * quantity;
+	}
+
+	public Long getId() {
+		return id;
 	}
 
 	public Dish getDish() {
@@ -66,5 +74,13 @@ public class OrderItem {
 
 	public int getQuantity() {
 		return quantity;
+	}
+
+	public boolean isDone() {
+		return done;
+	}
+
+	public void setDone(boolean done) {
+		this.done = done;
 	}
 }
