@@ -11,6 +11,7 @@ interface Dish {
 interface PlacedOrder {
   id: number
   totalCents: number
+  paid: boolean
 }
 
 // Which screen is shown: the guest ordering screen or the kitchen screen.
@@ -23,7 +24,11 @@ const loadError = ref('')
 const cart = ref<Record<number, number>>({})
 const sending = ref(false)
 const sendError = ref('')
-const lastOrder = ref<PlacedOrder | null>(null)
+
+// Orders sent in this session, oldest first. Each one can be paid separately.
+const placedOrders = ref<PlacedOrder[]>([])
+const payingOrderId = ref<number | null>(null)
+const payError = ref('')
 
 const cartLines = computed(() =>
   dishes.value
@@ -67,7 +72,6 @@ async function loadDishes() {
 async function sendOrder() {
   sending.value = true
   sendError.value = ''
-  lastOrder.value = null
   try {
     const response = await fetch('/api/orders', {
       method: 'POST',
@@ -81,13 +85,34 @@ async function sendOrder() {
       throw new Error(body?.message ?? `HTTP ${response.status}`)
     }
     const order = await response.json()
-    lastOrder.value = { id: order.id, totalCents: order.totalCents }
+    placedOrders.value = [...placedOrders.value, { id: order.id, totalCents: order.totalCents, paid: order.paid }]
     cart.value = {}
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     sendError.value = `The order could not be sent: ${reason}`
   } finally {
     sending.value = false
+  }
+}
+
+async function payOrder(order: PlacedOrder) {
+  payingOrderId.value = order.id
+  payError.value = ''
+  try {
+    const response = await fetch(`/api/orders/${order.id}/payment`, { method: 'POST' })
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      throw new Error(body?.message ?? `HTTP ${response.status}`)
+    }
+    const paidOrder = await response.json()
+    placedOrders.value = placedOrders.value.map((o) =>
+      o.id === paidOrder.id ? { ...o, paid: paidOrder.paid } : o,
+    )
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    payError.value = `Order #${order.id} could not be paid: ${reason}`
+  } finally {
+    payingOrderId.value = null
   }
 }
 
@@ -138,9 +163,27 @@ onMounted(loadDishes)
         {{ sending ? 'Sending…' : 'Send order' }}
       </button>
       <p v-if="sendError" role="alert">{{ sendError }}</p>
-      <p v-if="lastOrder" role="status">
-        Order #{{ lastOrder.id }} has been sent ({{ formatPrice(lastOrder.totalCents) }}).
-      </p>
+    </section>
+
+    <section>
+      <h2>Bill</h2>
+      <p v-if="payError" role="alert">{{ payError }}</p>
+      <p v-if="placedOrders.length === 0">No orders sent yet.</p>
+      <ul v-else class="cart">
+        <li v-for="order in placedOrders" :key="order.id">
+          <span>Order #{{ order.id }}</span>
+          <span>{{ formatPrice(order.totalCents) }}</span>
+          <span v-if="order.paid" role="status">Paid</span>
+          <button
+            v-else
+            type="button"
+            :disabled="payingOrderId !== null"
+            @click="payOrder(order)"
+          >
+            {{ payingOrderId === order.id ? 'Paying…' : 'Pay' }}
+          </button>
+        </li>
+      </ul>
     </section>
     </template>
   </main>

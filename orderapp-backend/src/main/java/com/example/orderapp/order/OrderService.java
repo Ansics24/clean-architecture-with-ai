@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.example.orderapp.menu.Dish;
 import com.example.orderapp.menu.DishRepository;
+import com.example.orderapp.payment.PaymentProvider;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,12 +17,34 @@ public class OrderService {
 	private final OrderItemRepository items;
 	private final DishRepository dishes;
 	private final Clock clock;
+	private final PaymentProvider paymentProvider;
 
-	public OrderService(OrderRepository orders, OrderItemRepository items, DishRepository dishes, Clock clock) {
+	public OrderService(OrderRepository orders, OrderItemRepository items, DishRepository dishes, Clock clock,
+			PaymentProvider paymentProvider) {
 		this.orders = orders;
 		this.items = items;
 		this.dishes = dishes;
 		this.clock = clock;
+		this.paymentProvider = paymentProvider;
+	}
+
+	/**
+	 * Charges the total of an order through the payment provider and marks the order as paid.
+	 *
+	 * @throws IllegalArgumentException if the order does not exist
+	 * @throws IllegalStateException if the order is already paid
+	 * @throws com.example.orderapp.payment.PaymentFailedException if the provider does not accept the payment
+	 */
+	@Transactional
+	public Order payOrder(long orderId) {
+		Order order = orders.findById(orderId)
+				.orElseThrow(() -> new IllegalArgumentException("Unknown order: " + orderId));
+		if (order.isPaid()) {
+			throw new IllegalStateException("Order " + orderId + " is already paid.");
+		}
+		String reference = paymentProvider.charge(order.totalCents(), "Order #" + orderId);
+		order.markPaid(reference);
+		return order;
 	}
 
 	/**
