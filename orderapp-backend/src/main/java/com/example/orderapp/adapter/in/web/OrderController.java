@@ -5,6 +5,8 @@ import com.example.orderapp.application.OrderService;
 import com.example.orderapp.domain.Order;
 import com.example.orderapp.domain.OrderItem;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,14 +33,24 @@ class OrderController {
 		return toResponse(orderService.placeOrder(lines));
 	}
 
+	@GetMapping("/open")
+	List<OrderResponse> listOpenOrders() {
+		return orderService.listOpenOrders().stream().map(OrderController::toResponse).toList();
+	}
+
+	@PostMapping("/{orderId}/items/{itemId}/done")
+	OrderResponse markItemDone(@PathVariable("orderId") Long orderId, @PathVariable("itemId") Long itemId) {
+		return toResponse(orderService.markItemDone(orderId, itemId));
+	}
+
 	private static OrderResponse toResponse(Order order) {
 		List<OrderItemResponse> items = order.items().stream().map(OrderController::toResponse).toList();
 		return new OrderResponse(order.id(), items, order.totalCents());
 	}
 
 	private static OrderItemResponse toResponse(OrderItem item) {
-		return new OrderItemResponse(item.dishId(), item.dishName(), item.unitPriceCents(), item.quantity(),
-				item.lineTotalCents());
+		return new OrderItemResponse(item.id(), item.dishId(), item.dishName(), item.unitPriceCents(), item.quantity(),
+				item.lineTotalCents(), item.done());
 	}
 
 	record PlaceOrderRequest(List<OrderItemRequest> items) {
@@ -50,6 +62,7 @@ class OrderController {
 	record OrderResponse(Long id, List<OrderItemResponse> items, int totalCents) {
 	}
 
-	record OrderItemResponse(Long dishId, String dishName, int unitPriceCents, int quantity, int lineTotalCents) {
+	record OrderItemResponse(Long id, Long dishId, String dishName, int unitPriceCents, int quantity, int lineTotalCents,
+			boolean done) {
 	}
 }

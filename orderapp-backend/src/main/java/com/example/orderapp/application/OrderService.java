@@ -34,6 +34,19 @@ public class OrderService {
 		return orderRepository.save(new Order(null, items));
 	}
 
+	/** Orders the kitchen still has to work on, oldest first. */
+	@Transactional(readOnly = true)
+	public List<Order> listOpenOrders() {
+		return orderRepository.findAll().stream().filter(Order::isOpen).toList();
+	}
+
+	@Transactional
+	public Order markItemDone(Long orderId, Long itemId) {
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new IllegalArgumentException("Unknown order: " + orderId));
+		return orderRepository.save(order.markItemDone(itemId));
+	}
+
 	private OrderItem toOrderItem(OrderLine line) {
 		Dish dish = dishRepository.findById(line.dishId())
 				.orElseThrow(() -> new IllegalArgumentException("Unknown dish: " + line.dishId()));

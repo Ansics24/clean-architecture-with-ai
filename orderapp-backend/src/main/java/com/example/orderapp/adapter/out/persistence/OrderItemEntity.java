@@ -33,6 +33,9 @@ class OrderItemEntity {
 	@Column(nullable = false)
 	private int quantity;
 
+	@Column(nullable = false)
+	private boolean done;
+
 	protected OrderItemEntity() {
 	}
 
@@ -41,6 +44,7 @@ class OrderItemEntity {
 		this.dishName = dishName;
 		this.unitPriceCents = unitPriceCents;
 		this.quantity = quantity;
+		this.done = false;
 	}
 
 	Long getId() {
@@ -61,6 +65,14 @@ class OrderItemEntity {
 
 	int getQuantity() {
 		return quantity;
+	}
+
+	boolean isDone() {
+		return done;
+	}
+
+	void setDone(boolean done) {
+		this.done = done;
 	}
 
 	void setOrder(OrderEntity order) {

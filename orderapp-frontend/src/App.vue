@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { fetchDishes, placeOrder, type Dish, type Order } from './api'
+import KitchenView from './KitchenView.vue'
 
 const dishes = ref<Dish[]>([])
 const menuError = ref('')
@@ -10,6 +11,7 @@ const cart = ref<Record<number, number>>({})
 const sending = ref(false)
 const orderError = ref('')
 const placedOrder = ref<Order | null>(null)
+const showKitchen = ref(false)
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
 const formatPrice = (cents: number) => currency.format(cents / 100)
@@ -68,7 +70,14 @@ onMounted(async () => {
   <main>
     <h1>orderapp</h1>
 
-    <div class="layout">
+    <nav class="views">
+      <button type="button" :aria-pressed="!showKitchen" @click="showKitchen = false">Guest</button>
+      <button type="button" :aria-pressed="showKitchen" @click="showKitchen = true">Kitchen</button>
+    </nav>
+
+    <KitchenView v-if="showKitchen" />
+
+    <div v-else class="layout">
       <section>
         <h2>Menu</h2>
         <p v-if="menuError" class="error">{{ menuError }}</p>
@@ -108,6 +117,17 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.views {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.views button[aria-pressed='true'] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+
 .layout {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

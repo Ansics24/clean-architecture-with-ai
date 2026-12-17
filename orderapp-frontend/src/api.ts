@@ -5,11 +5,13 @@ export interface Dish {
 }
 
 export interface OrderItem {
+  id: number
   dishId: number
   dishName: string
   unitPriceCents: number
   quantity: number
   lineTotalCents: number
+  done: boolean
 }
 
 export interface Order {
@@ -41,6 +43,23 @@ export async function placeOrder(items: OrderItemRequest[]): Promise<Order> {
     // Backend errors are ProblemDetail objects with a human-readable "detail".
     const problem = await response.json().catch(() => undefined)
     throw new Error(problem?.detail ?? 'The order could not be sent.')
+  }
+  return response.json()
+}
+
+export async function fetchOpenOrders(): Promise<Order[]> {
+  const response = await fetch('/api/orders/open')
+  if (!response.ok) {
+    throw new Error('The open orders could not be loaded.')
+  }
+  return response.json()
+}
+
+export async function markItemDone(orderId: number, itemId: number): Promise<Order> {
+  const response = await fetch(`/api/orders/${orderId}/items/${itemId}/done`, { method: 'POST' })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => undefined)
+    throw new Error(problem?.detail ?? 'The item could not be marked as done.')
   }
   return response.json()
 }

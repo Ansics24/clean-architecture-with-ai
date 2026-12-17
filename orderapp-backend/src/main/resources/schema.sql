@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS order_item (
     unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
     quantity         INTEGER NOT NULL CHECK (quantity > 0)
 );
+
+ALTER TABLE order_item ADD COLUMN IF NOT EXISTS done BOOLEAN NOT NULL DEFAULT FALSE;
