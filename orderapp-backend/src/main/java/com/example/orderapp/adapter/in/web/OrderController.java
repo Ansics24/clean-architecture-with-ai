@@ -2,6 +2,7 @@ package com.example.orderapp.adapter.in.web;
 
 import com.example.orderapp.application.OrderLine;
 import com.example.orderapp.application.OrderService;
+import com.example.orderapp.application.PaymentService;
 import com.example.orderapp.domain.Order;
 import com.example.orderapp.domain.OrderItem;
 import org.springframework.http.HttpStatus;
@@ -20,9 +21,11 @@ import java.util.List;
 class OrderController {
 
 	private final OrderService orderService;
+	private final PaymentService paymentService;
 
-	OrderController(OrderService orderService) {
+	OrderController(OrderService orderService, PaymentService paymentService) {
 		this.orderService = orderService;
+		this.paymentService = paymentService;
 	}
 
 	@PostMapping
@@ -43,9 +46,14 @@ class OrderController {
 		return toResponse(orderService.markItemDone(orderId, itemId));
 	}
 
+	@PostMapping("/{orderId}/pay")
+	OrderResponse payOrder(@PathVariable("orderId") Long orderId) {
+		return toResponse(paymentService.payOrder(orderId));
+	}
+
 	private static OrderResponse toResponse(Order order) {
 		List<OrderItemResponse> items = order.items().stream().map(OrderController::toResponse).toList();
-		return new OrderResponse(order.id(), items, order.totalCents());
+		return new OrderResponse(order.id(), items, order.totalCents(), order.paid());
 	}
 
 	private static OrderItemResponse toResponse(OrderItem item) {
@@ -59,7 +67,7 @@ class OrderController {
 	record OrderItemRequest(Long dishId, int quantity) {
 	}
 
-	record OrderResponse(Long id, List<OrderItemResponse> items, int totalCents) {
+	record OrderResponse(Long id, List<OrderItemResponse> items, int totalCents, boolean paid) {
 	}
 
 	record OrderItemResponse(Long id, Long dishId, String dishName, int unitPriceCents, int quantity, int lineTotalCents,

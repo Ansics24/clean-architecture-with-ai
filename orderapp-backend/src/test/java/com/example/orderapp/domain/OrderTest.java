@@ -53,4 +53,41 @@ class OrderTest {
 				.isInstanceOf(IllegalArgumentException.class)
 				.hasMessageContaining("99");
 	}
+
+	@Test
+	void newOrderIsUnpaid() {
+		assertThat(placedOrder().paid()).isFalse();
+		assertThat(placedOrder().paymentReference()).isNull();
+	}
+
+	@Test
+	void markingPaidStoresTheProviderReference() {
+		Order order = placedOrder().markPaid("SIM-1");
+
+		assertThat(order.paid()).isTrue();
+		assertThat(order.paymentReference()).isEqualTo("SIM-1");
+	}
+
+	@Test
+	void payingAnOrderTwiceIsRejected() {
+		Order paid = placedOrder().markPaid("SIM-1");
+
+		assertThatThrownBy(() -> paid.markPaid("SIM-2"))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("already been paid");
+	}
+
+	@Test
+	void paymentNeedsAProviderReference() {
+		assertThatThrownBy(() -> placedOrder().markPaid(" "))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void markingAnItemDoneKeepsThePaymentState() {
+		Order order = placedOrder().markPaid("SIM-1").markItemDone(10L);
+
+		assertThat(order.paid()).isTrue();
+		assertThat(order.paymentReference()).isEqualTo("SIM-1");
+	}
 }

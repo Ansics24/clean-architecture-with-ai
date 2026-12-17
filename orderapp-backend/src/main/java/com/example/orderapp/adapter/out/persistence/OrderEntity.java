@@ -1,6 +1,7 @@
 package com.example.orderapp.adapter.out.persistence;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -24,6 +25,12 @@ class OrderEntity {
 	@OrderBy("id")
 	private List<OrderItemEntity> items = new ArrayList<>();
 
+	@Column(nullable = false)
+	private boolean paid;
+
+	@Column(length = 100)
+	private String paymentReference;
+
 	protected OrderEntity() {
 	}
 
@@ -33,6 +40,19 @@ class OrderEntity {
 
 	List<OrderItemEntity> getItems() {
 		return items;
+	}
+
+	boolean isPaid() {
+		return paid;
+	}
+
+	String getPaymentReference() {
+		return paymentReference;
+	}
+
+	void recordPayment(String paymentReference) {
+		this.paid = true;
+		this.paymentReference = paymentReference;
 	}
 
 	void addItem(OrderItemEntity item) {

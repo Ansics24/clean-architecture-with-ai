@@ -18,6 +18,7 @@ export interface Order {
   id: number
   items: OrderItem[]
   totalCents: number
+  paid: boolean
 }
 
 export interface OrderItemRequest {
@@ -60,6 +61,15 @@ export async function markItemDone(orderId: number, itemId: number): Promise<Ord
   if (!response.ok) {
     const problem = await response.json().catch(() => undefined)
     throw new Error(problem?.detail ?? 'The item could not be marked as done.')
+  }
+  return response.json()
+}
+
+export async function payOrder(orderId: number): Promise<Order> {
+  const response = await fetch(`/api/orders/${orderId}/pay`, { method: 'POST' })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => undefined)
+    throw new Error(problem?.detail ?? 'The payment could not be completed.')
   }
   return response.json()
 }

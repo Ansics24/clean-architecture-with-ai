@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { fetchDishes, placeOrder, type Dish, type Order } from './api'
+import { fetchDishes, payOrder, placeOrder, type Dish, type Order } from './api'
 import KitchenView from './KitchenView.vue'
 
 const dishes = ref<Dish[]>([])
@@ -10,7 +10,10 @@ const menuError = ref('')
 const cart = ref<Record<number, number>>({})
 const sending = ref(false)
 const orderError = ref('')
-const placedOrder = ref<Order | null>(null)
+// Orders sent during this visit, oldest first. Each one can be paid separately.
+const sentOrders = ref<Order[]>([])
+const payingOrderId = ref<number | null>(null)
+const paymentError = ref('')
 const showKitchen = ref(false)
 
 const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
@@ -29,7 +32,6 @@ const cartTotalCents = computed(() => cartLines.value.reduce((sum, line) => sum 
 const cartIsEmpty = computed(() => cartLines.value.length === 0)
 
 function addToCart(dish: Dish) {
-  placedOrder.value = null
   cart.value[dish.id] = (cart.value[dish.id] ?? 0) + 1
 }
 
@@ -46,14 +48,28 @@ async function sendOrder() {
   sending.value = true
   orderError.value = ''
   try {
-    placedOrder.value = await placeOrder(
+    const order = await placeOrder(
       cartLines.value.map((line) => ({ dishId: line.dish.id, quantity: line.quantity })),
     )
+    sentOrders.value = [...sentOrders.value, order]
     cart.value = {}
   } catch (error) {
     orderError.value = error instanceof Error ? error.message : 'The order could not be sent.'
   } finally {
     sending.value = false
+  }
+}
+
+async function payBill(order: Order) {
+  payingOrderId.value = order.id
+  paymentError.value = ''
+  try {
+    const paidOrder = await payOrder(order.id)
+    sentOrders.value = sentOrders.value.map((existing) => (existing.id === paidOrder.id ? paidOrder : existing))
+  } catch (error) {
+    paymentError.value = error instanceof Error ? error.message : 'The payment could not be completed.'
+  } finally {
+    payingOrderId.value = null
   }
 }
 
@@ -108,9 +124,26 @@ onMounted(async () => {
         </button>
         <p v-if="orderError" class="error">{{ orderError }}</p>
 
-        <div v-if="placedOrder" class="success">
-          <p>Order #{{ placedOrder.id }} has been sent. Total: {{ formatPrice(placedOrder.totalCents) }}</p>
-        </div>
+      </section>
+
+      <section v-if="sentOrders.length > 0">
+        <h2>Your bill</h2>
+        <p v-if="paymentError" class="error">{{ paymentError }}</p>
+        <ul class="sent-orders">
+          <li v-for="order in sentOrders" :key="order.id">
+            <span>Order #{{ order.id }}</span>
+            <span class="price">{{ formatPrice(order.totalCents) }}</span>
+            <span v-if="order.paid" class="success">Paid ✓</span>
+            <button
+              v-else
+              type="button"
+              :disabled="payingOrderId !== null"
+              @click="payBill(order)"
+            >
+              {{ payingOrderId === order.id ? 'Paying…' : 'Pay bill' }}
+            </button>
+          </li>
+        </ul>
       </section>
     </div>
   </main>

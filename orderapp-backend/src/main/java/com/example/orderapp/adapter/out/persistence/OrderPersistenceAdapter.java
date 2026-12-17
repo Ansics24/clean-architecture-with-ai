@@ -19,7 +19,7 @@ class OrderPersistenceAdapter implements OrderRepository {
 
 	@Override
 	public Order save(Order order) {
-		OrderEntity entity = order.id() == null ? newEntity(order) : updateDoneFlags(order);
+		OrderEntity entity = order.id() == null ? newEntity(order) : updateExisting(order);
 		return toDomain(jpaRepository.save(entity));
 	}
 
@@ -41,8 +41,8 @@ class OrderPersistenceAdapter implements OrderRepository {
 		return entity;
 	}
 
-	/** Existing orders only change their done flags; items are never added or removed after placing. */
-	private OrderEntity updateDoneFlags(Order order) {
+	/** Existing orders only change their done flags and payment; items are never added or removed after placing. */
+	private OrderEntity updateExisting(Order order) {
 		OrderEntity entity = jpaRepository.findById(order.id())
 				.orElseThrow(() -> new IllegalArgumentException("Unknown order: " + order.id()));
 		for (OrderItem item : order.items()) {
@@ -50,6 +50,9 @@ class OrderPersistenceAdapter implements OrderRepository {
 					.filter(existing -> existing.getId().equals(item.id()))
 					.findFirst()
 					.ifPresent(existing -> existing.setDone(item.done()));
+		}
+		if (order.paid() && !entity.isPaid()) {
+			entity.recordPayment(order.paymentReference());
 		}
 		return entity;
 	}
@@ -59,6 +62,6 @@ class OrderPersistenceAdapter implements OrderRepository {
 				.map(item -> new OrderItem(item.getId(), item.getDishId(), item.getDishName(),
 						item.getUnitPriceCents(), item.getQuantity(), item.isDone()))
 				.toList();
-		return new Order(entity.getId(), items);
+		return new Order(entity.getId(), items, entity.isPaid(), entity.getPaymentReference());
 	}
 }
