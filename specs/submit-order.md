@@ -5,7 +5,7 @@ A guest submits an Order from a table, so that the kitchen can prepare it
 
 ## Constraints
 - The domain imports no framework
-- the frontend send the table number, the dished and the quantities, but no prices
+- the frontend send the table number, the dishes and the quantities, but no prices
 - Payment is no part of this feature
 
 ## Acceptance criteria
