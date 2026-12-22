@@ -1,0 +1,1 @@
+Talks to the backend over HTTP. Implements ports. Allowed imports: plain TypeScript, application, domain

@@ -1,0 +1,1 @@
+Types and business rules of the restaurant / Allowed imports: Plain TypeScript

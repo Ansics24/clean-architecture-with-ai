@@ -1,0 +1,1 @@
+Use case functions and their ports. Allowed imports: plain TypeScript, domain

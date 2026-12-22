@@ -1,0 +1,1 @@
+Holds state that several screens share. Allowed imports: plain TypeScript, application, domain, a state library.
